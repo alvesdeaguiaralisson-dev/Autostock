@@ -67,44 +67,43 @@ As operações realizadas também são registradas na tabela `log_acoes`, permit
 
 ## Conectividade entre máquinas
 
-Uma das funcionalidades implementadas foi a possibilidade de conectar a aplicação C a um servidor PostgreSQL executado em outra máquina.
+O AutoStock permite que a aplicação desenvolvida em C se conecte a um servidor PostgreSQL executado em outra máquina.
 
-A conexão utiliza a biblioteca `libpq`, permitindo centralizar os dados no servidor e acessar o banco por meio de diferentes computadores com conectividade à rede configurada.
+A comunicação utiliza a biblioteca `libpq`, permitindo centralizar os dados no servidor e realizar operações a partir de diferentes computadores.
+
+**Restrição de conectividade:** a aplicação depende de conectividade de rede entre o computador cliente e o servidor PostgreSQL. Para estabelecer a conexão, ambos precisam estar na mesma rede, com o servidor configurado para aceitar conexões e as permissões de acesso devidamente ajustadas.
 
 O sistema também possui uma função de diagnóstico de rede, que verifica o estado da conexão e executa uma consulta `SELECT 1` para testar a comunicação com o servidor.
 
 ### Teste de conectividade
 
-![Diagnóstico de conectividade com o PostgreSQL](doc/diagnostico de rede.jpeg)
+![Diagnóstico de conectividade com o PostgreSQL](doc/diagnostico%20de%20rede.jpeg)
+
+*O endereço de rede foi censurado na imagem por motivos de segurança.*
 
 ## Sistema em execução
 
-### Entrada de peças
+### Entrada e baixa de peças
 
-![Registro de entrada de peças no estoque](doc/entrada e baixa de peças.png)
-
-### Baixa de peças
-
-![Registro de baixa de peças no estoque](doc/entrada e baixa de peças.png)
+![Registro de entrada e baixa de peças no estoque](doc/entrada%20e%20baixa%20de%20pe%C3%A7as.png)
 
 ## Estrutura do projeto
 
 ```text
 AutoStock/
 ├── src/
-│   └── main_autostock.c
+│   ├── main_autostock.c
+│   └── Makefile
 │
 ├── sql/
 │   └── script_criacao.sql
 │
 ├── doc/
 │   ├── modelo_conceitual.png
-│   ├── teste_rede.png
-│   ├── entrada_pecas.png
-│   ├── baixa_pecas.png
+│   ├── diagnostico de rede.jpeg
+│   ├── entrada e baixa de peças.png
 │   └── makefile.png
 │
-├── Makefile
 ├── .gitignore
 └── README.md
 ```
@@ -125,9 +124,9 @@ Para compilar e executar o AutoStock, são necessários:
 ### 1. Clonar o repositório
 
 ```bash
-git clone https://github.com/alvesdeaguiaralisson-dev/AutoStock.git
+git clone https://github.com/alvesdeaguiaralisson-dev/Autostock.git
 
-cd AutoStock
+cd Autostock
 ```
 
 ### 2. Configurar o banco de dados
@@ -154,35 +153,41 @@ A senha é solicitada diretamente no terminal e armazenada em uma variável de a
 
 Caso o endereço do servidor não seja informado, a aplicação utiliza `localhost` como padrão.
 
+Para conexões entre máquinas, o endereço informado deve corresponder ao endereço de rede do servidor PostgreSQL, e os computadores precisam estar na mesma rede.
+
 ### 4. Compilar e executar
 
-O projeto utiliza um Makefile para automatizar a compilação e execução.
+O Makefile está localizado no diretório `src/` e automatiza o processo de compilação e execução.
+
+Para compilar o projeto, execute na raiz do repositório:
 
 ```bash
-make
+make -C src
 ```
 
 Para compilar e executar o sistema:
 
 ```bash
-make run
+make -C src run
 ```
 
 Para remover o executável compilado:
 
 ```bash
-make clean
+make -C src clean
 ```
 
 ### Makefile
+
+O conteúdo do Makefile é:
 
 ```makefile
 CC = gcc
 CFLAGS = -Wall -Wextra -I/usr/include/postgresql
 LDFLAGS = -lpq
 
-SRC = src/main_autostock.c
-BIN = src/main_autostock
+SRC = main_autostock.c
+BIN = main_autostock
 
 all: $(BIN)
 
