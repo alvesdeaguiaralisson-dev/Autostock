@@ -1,0 +1,214 @@
+# AutoStock — Sistema de Gestão de Estoque Automotivo
+
+Sistema de gerenciamento de estoque automotivo desenvolvido em linguagem C, integrado a um banco de dados PostgreSQL.
+
+Projeto acadêmico desenvolvido como parte do curso de Análise e Desenvolvimento de Sistemas (ADS) — UNIP.
+
+## O que o sistema faz
+
+O AutoStock foi desenvolvido para uma empresa fictícia do setor automotivo, com o objetivo de organizar o controle de peças, movimentações de estoque e gerenciamento de usuários.
+
+Entre as funcionalidades implementadas estão:
+
+- Cadastro e consulta de peças, incluindo código, nome, distribuidora, quantidade e preço.
+- Registro de entrada e baixa de peças no estoque.
+- Validação para impedir quantidades negativas.
+- Controle de acesso com três perfis: administrador, gerente e estoquista.
+- Gerenciamento de usuários, incluindo criação, desativação e reativação de contas.
+- Alteração de preços exclusiva do perfil gerente.
+- Troca obrigatória de senha no primeiro acesso.
+- Registro de operações realizadas pelos usuários em um histórico de auditoria.
+- Diagnóstico de conectividade com o servidor PostgreSQL.
+
+## Controle de acesso por perfil
+
+O sistema possui três níveis de acesso, com funcionalidades específicas para cada perfil:
+
+| Perfil | Permissões |
+|---|---|
+| Administrador | Gerenciamento de usuários, consulta ao histórico de auditoria e diagnóstico de rede. |
+| Gerente | Operações de estoque, alteração de preços, consulta ao histórico e diagnóstico de rede. |
+| Estoquista | Cadastro, consulta e movimentação de peças, além de diagnóstico de rede. |
+
+## Tecnologias utilizadas
+
+- **C:** desenvolvimento da aplicação e implementação das regras de negócio.
+- **PostgreSQL:** armazenamento e gerenciamento dos dados.
+- **SQL:** criação das tabelas, consultas, atualizações e restrições de integridade.
+- **libpq:** biblioteca utilizada para conectar a aplicação C ao PostgreSQL.
+- **pgcrypto:** extensão utilizada para geração e comparação de hashes SHA-256.
+- **GCC:** compilação do código-fonte.
+- **Make:** automação do processo de compilação e execução.
+- **Linux:** ambiente de desenvolvimento e execução.
+
+## Estrutura do banco de dados
+
+O banco de dados possui três tabelas principais:
+
+| Tabela | Responsabilidade |
+|---|---|
+| `usuarios` | Armazena contas, credenciais, perfis e estado de ativação dos usuários. |
+| `pecas` | Armazena os dados das peças e suas respectivas quantidades e preços. |
+| `log_acoes` | Registra as operações realizadas pelos usuários, com data, horário e detalhes da ação. |
+
+As tabelas possuem relacionamentos e restrições de integridade para organizar os dados e evitar inconsistências nas operações.
+
+### Modelo conceitual
+
+![Modelo conceitual do banco de dados](doc/modelo_conceitual.png)
+
+## Controle de estoque e auditoria
+
+As operações de entrada e baixa atualizam diretamente a quantidade de peças armazenada no PostgreSQL.
+
+Para evitar inconsistências, as movimentações utilizam comandos SQL com validações que impedem a realização de baixas superiores à quantidade disponível.
+
+As operações realizadas também são registradas na tabela `log_acoes`, permitindo consultar o histórico de atividades dos usuários.
+
+## Conectividade entre máquinas
+
+Uma das funcionalidades implementadas foi a possibilidade de conectar a aplicação C a um servidor PostgreSQL executado em outra máquina.
+
+A conexão utiliza a biblioteca `libpq`, permitindo centralizar os dados no servidor e acessar o banco por meio de diferentes computadores com conectividade à rede configurada.
+
+O sistema também possui uma função de diagnóstico de rede, que verifica o estado da conexão e executa uma consulta `SELECT 1` para testar a comunicação com o servidor.
+
+### Teste de conectividade
+
+![Diagnóstico de conectividade com o PostgreSQL](doc/diagnostico de rede.jpeg)
+
+## Sistema em execução
+
+### Entrada de peças
+
+![Registro de entrada de peças no estoque](doc/entrada e baixa de peças.png)
+
+### Baixa de peças
+
+![Registro de baixa de peças no estoque](doc/entrada e baixa de peças.png)
+
+## Estrutura do projeto
+
+```text
+AutoStock/
+├── src/
+│   └── main_autostock.c
+│
+├── sql/
+│   └── script_criacao.sql
+│
+├── doc/
+│   ├── modelo_conceitual.png
+│   ├── teste_rede.png
+│   ├── entrada_pecas.png
+│   ├── baixa_pecas.png
+│   └── makefile.png
+│
+├── Makefile
+├── .gitignore
+└── README.md
+```
+
+## Como executar
+
+### Pré-requisitos
+
+Para compilar e executar o AutoStock, são necessários:
+
+- GCC.
+- Make.
+- PostgreSQL.
+- Biblioteca libpq e seus arquivos de desenvolvimento.
+- Extensão pgcrypto habilitada no PostgreSQL.
+- Sistema Linux.
+
+### 1. Clonar o repositório
+
+```bash
+git clone https://github.com/alvesdeaguiaralisson-dev/AutoStock.git
+
+cd AutoStock
+```
+
+### 2. Configurar o banco de dados
+
+Execute o script SQL disponibilizado no diretório `sql/` em um servidor PostgreSQL.
+
+O script é responsável pela criação das três tabelas principais e pela inserção das contas iniciais utilizadas no sistema.
+
+O banco utilizado pela aplicação é `autock001`, com conexão configurada para a porta `5432`.
+
+### 3. Configurar as variáveis de ambiente
+
+Antes de executar o programa, configure o endereço do servidor PostgreSQL e a senha do usuário de banco de dados:
+
+```bash
+export AUTOSTOCK_DB_HOST="ENDERECO_DO_SERVIDOR"
+
+read -s -p "Senha do PostgreSQL: " AUTOSTOCK_DB_PASSWORD
+export AUTOSTOCK_DB_PASSWORD
+echo
+```
+
+A senha é solicitada diretamente no terminal e armazenada em uma variável de ambiente, evitando sua inclusão no código-fonte.
+
+Caso o endereço do servidor não seja informado, a aplicação utiliza `localhost` como padrão.
+
+### 4. Compilar e executar
+
+O projeto utiliza um Makefile para automatizar a compilação e execução.
+
+```bash
+make
+```
+
+Para compilar e executar o sistema:
+
+```bash
+make run
+```
+
+Para remover o executável compilado:
+
+```bash
+make clean
+```
+
+### Makefile
+
+```makefile
+CC = gcc
+CFLAGS = -Wall -Wextra -I/usr/include/postgresql
+LDFLAGS = -lpq
+
+SRC = src/main_autostock.c
+BIN = src/main_autostock
+
+all: $(BIN)
+
+$(BIN): $(SRC)
+	$(CC) $(CFLAGS) $< -o $@ $(LDFLAGS)
+
+run: $(BIN)
+	./$(BIN)
+
+clean:
+	rm -f $(BIN)
+
+.PHONY: all run clean
+```
+
+**Observação:** o caminho `/usr/include/postgresql` considera uma instalação Linux com os cabeçalhos do PostgreSQL nesse diretório. Pode ser necessário ajustá-lo conforme o ambiente.
+
+## Possíveis evoluções
+
+- Implementação de interface gráfica.
+- Ampliação dos mecanismos de segurança e autenticação.
+- Expansão das funcionalidades de relatórios e consultas de estoque.
+- Implementação de testes automatizados.
+
+## Autor
+
+Alisson Alves
+
+[GitHub](https://github.com/alvesdeaguiaralisson-dev) · [LinkedIn](https://www.linkedin.com/in/alisson-alves-bb4389288/)
